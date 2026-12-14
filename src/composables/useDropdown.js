@@ -14,6 +14,7 @@ export default function useDropdown (props, context, dep)
 
   const multiselect = dep.multiselect
   const dropdown = dep.dropdown
+  const clearPointer = dep.clearPointer
 
   // ================ DATA ================
 
@@ -58,6 +59,7 @@ export default function useDropdown (props, context, dep)
     }
 
     isOpen.value = false
+    clearPointer()
     context.emit('close', $this)
   }
 

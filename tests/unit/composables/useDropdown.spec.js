@@ -1,5 +1,5 @@
-import { createSelect, unmount, findAllComponents } from 'unit-test-helpers'
-import { nextTick } from 'vue'
+import { createSelect, unmount, findAll, findAllComponents } from 'unit-test-helpers'
+import { nextTick, version } from 'vue'
 
 describe('useDropdown', () => {
   describe('isOpen', () => {
@@ -99,6 +99,54 @@ describe('useDropdown', () => {
   })
 
   describe('close', () => {
+    // The Vue 2 suite loads the checked-in release artifact, not the source.
+    const testSource = version.startsWith('3.') ? it : it.skip
+
+    testSource.each(['Escape', 'focus moving outside'])('should clear the highlighted option after closing with %s', async (dismissal) => {
+      jest.useFakeTimers()
+      const root = createSelect({ options: ['first', 'last'] }, { attach: true }, true)
+
+      try {
+        const select = root.findComponent({ name: 'Multiselect' })
+        const combobox = select.find('[role="combobox"]')
+        const lastOption = findAll(select, '.multiselect-option').at(1)
+
+        combobox.element.focus()
+        select.vm.open()
+        await nextTick()
+        await lastOption.trigger('mouseenter')
+
+        expect(lastOption.classes()).toContain('is-pointed')
+        expect(combobox.attributes('aria-activedescendant')).toBe(lastOption.attributes('id'))
+
+        if (dismissal === 'Escape') {
+          await combobox.trigger('keydown', { key: 'Escape' })
+        } else {
+          const outside = document.createElement('button')
+          root.element.appendChild(outside)
+          outside.focus()
+        }
+
+        jest.advanceTimersByTime(1)
+        await nextTick()
+        expect(select.vm.isOpen).toBe(false)
+
+        select.vm.open()
+        await nextTick()
+
+        expect(lastOption.classes()).not.toContain('is-pointed')
+        expect(combobox.attributes('aria-activedescendant')).toBeUndefined()
+
+        await combobox.trigger('keydown', { key: 'ArrowDown' })
+        const firstOption = findAll(select, '.multiselect-option').at(0)
+        expect(firstOption.classes()).toContain('is-pointed')
+        expect(combobox.attributes('aria-activedescendant')).toBe(firstOption.attributes('id'))
+      } finally {
+        unmount(root)
+        jest.useRealTimers()
+      }
+    })
+
     it('should set isOpen to false', () => {
       let select = createSelect()
 
