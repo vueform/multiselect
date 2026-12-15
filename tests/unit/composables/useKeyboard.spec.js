@@ -26,6 +26,21 @@ describe('useKeyboard', () => {
 
   describe('handleKeydown', () => {
     describe('backspace', () => {
+      it('does not remove a selected option when disabled', async () => {
+        const select = createSelect({
+          mode: 'multiple',
+          value: [1, 2],
+          options: [1, 2, 3],
+          disabled: true,
+        })
+
+        keydown(select, 'backspace')
+        await nextTick()
+
+        expect(getValue(select)).toStrictEqual([1, 2])
+        expect(select.emitted('deselect')).toBeUndefined()
+      })
+
       it('should not do anything when single', async () => {
         let select = createSelect({
           value: 1,
