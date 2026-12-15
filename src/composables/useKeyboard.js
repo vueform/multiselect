@@ -7,7 +7,7 @@ export default function useKeyboard (props, context, dep)
     mode, addTagOn, openDirection, searchable,
     showOptions, valueProp, groups: groupped,
     addOptionOn: addOptionOn_, createTag, createOption: createOption_,
-    reverse,
+    reverse, disabled,
   } = toRefs(props)
 
   const $this = getCurrentInstance().proxy
@@ -76,7 +76,7 @@ export default function useKeyboard (props, context, dep)
 
     switch (e.key) {
       case 'Backspace':
-        if (mode.value === 'single') {
+        if (disabled.value || mode.value === 'single') {
           return
         }
 
