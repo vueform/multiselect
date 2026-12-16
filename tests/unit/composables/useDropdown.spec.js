@@ -134,6 +134,65 @@ describe('useDropdown', () => {
     })
   })
 
+  describe('reference resize', () => {
+    const originalResizeObserver = window.ResizeObserver
+    let resize
+    let observe
+    let disconnect
+
+    beforeEach(() => {
+      observe = jest.fn()
+      disconnect = jest.fn()
+      window.ResizeObserver = jest.fn((callback) => {
+        resize = callback
+        return { observe, disconnect }
+      })
+    })
+
+    afterEach(() => {
+      window.ResizeObserver = originalResizeObserver
+    })
+
+    it('should update an open appended dropdown on reference resize and disconnect on unmount', async () => {
+      let wrapper = createSelect({ appendToBody: true }, {}, true)
+
+      try {
+        let select = findAllComponents(wrapper, { name: 'Multiselect' }).at(0)
+        let update = jest.spyOn(select.vm.popper, 'update')
+
+        expect(observe).toHaveBeenCalledWith(select.element, { box: 'border-box' })
+
+        resize()
+        expect(update).not.toHaveBeenCalled()
+
+        select.vm.open()
+        await nextTick()
+        update.mockClear()
+        resize()
+        expect(update).toHaveBeenCalledTimes(1)
+
+        select.vm.close()
+        update.mockClear()
+        resize()
+        expect(update).not.toHaveBeenCalled()
+      } finally {
+        unmount(wrapper)
+      }
+
+      expect(disconnect).toHaveBeenCalledTimes(1)
+    })
+
+    it('should not observe the reference for an inline dropdown', () => {
+      let wrapper = createSelect({}, {}, true)
+
+      try {
+        expect(window.ResizeObserver).not.toHaveBeenCalled()
+      } finally {
+        unmount(wrapper)
+      }
+    })
+  })
+
   describe('onBeforeUnmount', () => {
     it('should destroy popper on unmount', async () => {
       let wrapper = createSelect({

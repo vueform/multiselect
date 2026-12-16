@@ -20,6 +20,7 @@ export default function useDropdown (props, context, dep)
   const isOpen = ref(false)
   const popper = ref(null)
   const forcedPlacement = ref(null)
+  let resizeObserver
   
   // ============== COMPUTED ==============
 
@@ -136,9 +137,22 @@ export default function useDropdown (props, context, dep)
         },
       ]
     })
+
+    if (typeof window.ResizeObserver === 'function') {
+      resizeObserver = new window.ResizeObserver(() => {
+        if (isOpen.value && popper.value) {
+          popper.value.update()
+        }
+      })
+      resizeObserver.observe(multiselect.value, { box: 'border-box' })
+    }
   })
 
   onBeforeUnmount(() => {
+    if (resizeObserver) {
+      resizeObserver.disconnect()
+    }
+
     if (!appended.value || !popper.value) {
       return
     }
